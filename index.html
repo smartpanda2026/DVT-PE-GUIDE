@@ -1,0 +1,1273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VTE Clinical Decision Support · DVT & PE</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
+        }
+        body {
+            background: linear-gradient(135deg, #f5f9fc 0%, #e8f0f7 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 0;
+            padding: 20px;
+        }
+        .app-card {
+            max-width: 900px;
+            width: 100%;
+            background: white;
+            border-radius: 32px;
+            box-shadow: 0 24px 48px rgba(0,20,40,0.12), 0 8px 24px rgba(0,0,0,0.06);
+            padding: 32px 32px 36px;
+            transition: 0.2s;
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        h1 {
+            font-size: 1.8rem;
+            font-weight: 600;
+            margin: 0;
+            color: #0b2b3d;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            letter-spacing: -0.3px;
+        }
+        .badge {
+            display: inline-block;
+            background: linear-gradient(135deg, #1e5a7a, #2c7da0);
+            color: white;
+            font-size: 0.7rem;
+            font-weight: 600;
+            padding: 6px 14px;
+            border-radius: 30px;
+            letter-spacing: 0.3px;
+            text-transform: uppercase;
+        }
+        .subhead {
+            color: #2c5f7b;
+            font-weight: 400;
+            font-size: 0.9rem;
+            margin-bottom: 24px;
+            border-left: 4px solid #3b8fc2;
+            padding: 10px 16px;
+            background: #eaf3fa;
+            border-radius: 0 12px 12px 0;
+            line-height: 1.5;
+        }
+        .progress-bar {
+            height: 4px;
+            background: #e0ecf5;
+            border-radius: 2px;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #3b8fc2, #2c7da0);
+            border-radius: 2px;
+            transition: width 0.3s ease;
+        }
+        .decision-tree {
+            background: #f7fafd;
+            border-radius: 24px;
+            padding: 24px 20px 20px;
+            margin: 8px 0 16px 0;
+            border: 1px solid #e2eef8;
+        }
+        .question-box {
+            background: white;
+            border-radius: 20px;
+            padding: 22px 22px 18px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
+            border: 1px solid #dceaf3;
+        }
+        .question-number {
+            font-size: 0.75rem;
+            color: #5a8db0;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+        }
+        .question-text {
+            font-size: 1.25rem;
+            font-weight: 500;
+            color: #0a2b3f;
+            margin: 0 0 20px 0;
+            line-height: 1.4;
+        }
+        .btn-group {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .btn {
+            border: none;
+            padding: 12px 24px;
+            border-radius: 60px;
+            font-weight: 600;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            flex: 1 0 auto;
+            min-width: 100px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+        .btn-yes {
+            background: #1a6b4b;
+            color: white;
+            box-shadow: 0 4px 12px rgba(26, 107, 75, 0.2);
+        }
+        .btn-yes:hover {
+            background: #0f5a3d;
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px rgba(26, 107, 75, 0.3);
+        }
+        .btn-no {
+            background: #b13e3e;
+            color: white;
+            box-shadow: 0 4px 12px rgba(177, 62, 62, 0.2);
+        }
+        .btn-no:hover {
+            background: #942f2f;
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px rgba(177, 62, 62, 0.3);
+        }
+        .btn-back {
+            background: #e4edf5;
+            border: 1px solid #b8cfdf;
+            color: #1b4b62;
+            font-weight: 500;
+            min-width: 80px;
+            flex: 0 1 auto;
+        }
+        .btn-back:hover {
+            background: #d0e0ed;
+        }
+        .btn-reset {
+            background: white;
+            border: 1px solid #c5d9e8;
+            color: #4a6f85;
+            font-weight: 500;
+            min-width: 80px;
+            flex: 0 1 auto;
+        }
+        .btn-reset:hover {
+            background: #f0f5f9;
+            border-color: #a0bed6;
+        }
+        .result-panel {
+            background: white;
+            border-radius: 20px;
+            padding: 20px 22px;
+            margin-top: 20px;
+            border: 1px solid #d4e3ef;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.02);
+            max-height: 600px;
+            overflow-y: auto;
+        }
+        .result-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 12px;
+            position: sticky;
+            top: 0;
+            background: white;
+            padding-bottom: 8px;
+            z-index: 1;
+        }
+        .result-icon {
+            font-size: 1.5rem;
+        }
+        .result-title {
+            font-weight: 600;
+            color: #0b3348;
+            font-size: 1.2rem;
+            margin: 0;
+        }
+        .score-display {
+            background: #f0f7fb;
+            border-radius: 12px;
+            padding: 12px 16px;
+            margin: 12px 0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .score-number {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #1a6b4b;
+            min-width: 50px;
+            text-align: center;
+        }
+        .score-label {
+            font-size: 0.9rem;
+            color: #2c5f7b;
+            line-height: 1.4;
+        }
+        .result-detail {
+            color: #1f4a62;
+            font-size: 0.9rem;
+            line-height: 1.6;
+            margin: 0;
+            white-space: pre-line;
+        }
+        .recommendation-box {
+            background: #f0f7fb;
+            border-left: 3px solid #3b8fc2;
+            padding: 10px 14px;
+            border-radius: 0 8px 8px 0;
+            margin-top: 12px;
+            font-size: 0.9rem;
+            color: #1d4b66;
+            line-height: 1.5;
+        }
+        .special-panel {
+            border-radius: 12px;
+            padding: 16px 18px;
+            margin-top: 14px;
+        }
+        .hypercoag-panel {
+            background: linear-gradient(135deg, #fff8f0, #fff3e6);
+            border: 1px solid #f0d5b0;
+        }
+        .ckd-panel {
+            background: linear-gradient(135deg, #f0f4ff, #e8ecf8);
+            border: 1px solid #c5cfe0;
+        }
+        .tpa-panel {
+            background: linear-gradient(135deg, #fff0f0, #ffe8e8);
+            border: 1px solid #e0c0c0;
+        }
+        .surgery-panel {
+            background: linear-gradient(135deg, #f5f0ff, #ede4f5);
+            border: 1px solid #d0c4e0;
+        }
+        .hit-panel {
+            background: linear-gradient(135deg, #fff5f0, #ffeae0);
+            border: 1px solid #e0c8b0;
+        }
+        .bridge-panel {
+            background: linear-gradient(135deg, #f0fff5, #e0f5e8);
+            border: 1px solid #b0d8c0;
+        }
+        .dosing-panel {
+            background: linear-gradient(135deg, #f5f5ff, #ecedf8);
+            border: 1px solid #c5c5e0;
+        }
+        .special-title {
+            font-weight: 600;
+            font-size: 0.95rem;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .hypercoag-title { color: #8b5e2b; }
+        .ckd-title { color: #2b4a8b; }
+        .tpa-title { color: #8b2b2b; }
+        .surgery-title { color: #5b2b8b; }
+        .hit-title { color: #8b4a2b; }
+        .bridge-title { color: #1a5b3a; }
+        .dosing-title { color: #3a3a8b; }
+        .special-content {
+            font-size: 0.85rem;
+            line-height: 1.6;
+            white-space: pre-line;
+        }
+        .hypercoag-content { color: #5a3e1b; }
+        .ckd-content { color: #2a3a5b; }
+        .tpa-content { color: #5a2b2b; }
+        .surgery-content { color: #3a2b5b; }
+        .hit-content { color: #5a3a1b; }
+        .bridge-content { color: #1a3b2a; }
+        .dosing-content { color: #2a2a5b; }
+        .frequency-badge, .severity-badge, .risk-badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 0.7rem;
+            font-weight: 600;
+        }
+        .freq-common, .sev-critical, .risk-high { background: #fde8e8; color: #8b1a1a; }
+        .freq-moderate, .sev-severe, .risk-intermediate { background: #fef3cd; color: #856404; }
+        .freq-rare, .sev-moderate, .risk-low { background: #e8f4e8; color: #1a6b4b; }
+        .freq-veryrare { background: #eef2ff; color: #3730a3; }
+        .dosing-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 8px 0;
+            font-size: 0.8rem;
+        }
+        .dosing-table th {
+            background: #e0e0f5;
+            color: #3a3a8b;
+            border-bottom: 2px solid #b0b0d0;
+            padding: 8px 10px;
+            text-align: left;
+            font-weight: 600;
+        }
+        .dosing-table td {
+            padding: 7px 10px;
+            border-bottom: 1px solid #dddde8;
+            color: #2a2a5b;
+        }
+        .dosing-table tr:hover td {
+            background: #f5f5fc;
+        }
+        .footnote {
+            margin-top: 20px;
+            color: #5a8db0;
+            font-size: 0.78rem;
+            border-top: 1px solid #d7e4ef;
+            padding-top: 16px;
+            text-align: center;
+            line-height: 1.5;
+        }
+        .history {
+            font-size: 0.8rem;
+            color: #306684;
+            background: #e7f0f8;
+            padding: 8px 14px;
+            border-radius: 12px;
+            margin-top: 14px;
+            line-height: 1.5;
+        }
+        .history strong {
+            color: #0b3348;
+        }
+        .flex-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .btn:active { transform: scale(0.97); }
+        .btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+        @media (max-width: 600px) {
+            .app-card { padding: 20px 16px; border-radius: 24px; }
+            .question-text { font-size: 1.1rem; }
+            .btn { padding: 10px 18px; font-size: 0.9rem; }
+            .score-number { font-size: 1.5rem; }
+            .result-panel { max-height: 500px; }
+            .dosing-table { font-size: 0.7rem; }
+        }
+    </style>
+</head>
+<body>
+<div class="app-card" id="app">
+    <div class="header">
+        <h1>🩺 VTE Decision Support</h1>
+        <span class="badge">Guidelines 2025</span>
+    </div>
+    <div class="subhead">
+        ⚕️ Evidence-based: DVT/PE · Detailed Dosing · CKD · HIT · Bridging · tPA · Surgery · Thrombophilia
+    </div>
+
+    <div class="progress-bar">
+        <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+    </div>
+
+    <div class="decision-tree">
+        <div class="question-box" id="questionBox">
+            <div class="question-number" id="questionNumber">STEP 1</div>
+            <div class="question-text" id="questionText">Loading clinical pathway…</div>
+            <div class="btn-group" id="buttonGroup">
+                <button class="btn btn-yes" id="btnYes">✓ Yes</button>
+                <button class="btn btn-no" id="btnNo">✗ No</button>
+                <button class="btn btn-back" id="btnBack" style="display:none;">← Back</button>
+                <button class="btn btn-reset" id="btnReset">↻ Restart</button>
+            </div>
+        </div>
+
+        <div class="result-panel" id="resultPanel">
+            <div class="result-header">
+                <span class="result-icon">📋</span>
+                <span class="result-title" id="resultTitle">Clinical Assessment</span>
+            </div>
+            <div class="score-display" id="scoreDisplay" style="display:none;">
+                <div class="score-number" id="scoreNumber">0</div>
+                <div class="score-label" id="scoreLabel"></div>
+            </div>
+            <div class="result-detail" id="resultDetail">Select a clinical pathway above to begin assessment.</div>
+            <div class="recommendation-box" id="recommendationBox" style="display:none;"></div>
+            <div class="special-panel dosing-panel" id="dosingPanel" style="display:none;">
+                <div class="special-title dosing-title">💊 Detailed Anticoagulant Dosing Protocols</div>
+                <div class="special-content dosing-content" id="dosingContent"></div>
+            </div>
+            <div class="special-panel hit-panel" id="hitPanel" style="display:none;">
+                <div class="special-title hit-title">⚠️ HIT & Heparin Allergy Management</div>
+                <div class="special-content hit-content" id="hitContent"></div>
+            </div>
+            <div class="special-panel bridge-panel" id="bridgePanel" style="display:none;">
+                <div class="special-title bridge-title">🌉 Warfarin Bridging & Perioperative Management</div>
+                <div class="special-content bridge-content" id="bridgeContent"></div>
+            </div>
+            <div class="special-panel ckd-panel" id="ckdPanel" style="display:none;">
+                <div class="special-title ckd-title">🫘 Anticoagulation Dosing in CKD (Stages 3-5)</div>
+                <div class="special-content ckd-content" id="ckdContent"></div>
+            </div>
+            <div class="special-panel tpa-panel" id="tpaPanel" style="display:none;">
+                <div class="special-title tpa-title">💉 Systemic Thrombolysis (tPA) for PE</div>
+                <div class="special-content tpa-content" id="tpaContent"></div>
+            </div>
+            <div class="special-panel surgery-panel" id="surgeryPanel" style="display:none;">
+                <div class="special-title surgery-title">🔪 Surgical Pulmonary Embolectomy</div>
+                <div class="special-content surgery-content" id="surgeryContent"></div>
+            </div>
+            <div class="special-panel hypercoag-panel" id="hypercoagPanel" style="display:none;">
+                <div class="special-title hypercoag-title">🔬 Thrombophilia Workup Considerations</div>
+                <div class="special-content hypercoag-content" id="hypercoagContent"></div>
+            </div>
+        </div>
+        <div class="history" id="historyDisplay">
+            <strong>📌 Path:</strong> <span id="historyPath">Start</span>
+        </div>
+    </div>
+    <div class="footnote">
+        ⚠️ <strong>Clinical decision support tool</strong> — Based on ACCP, ESC, ASH, KDIGO guidelines.<br>
+        Not a substitute for clinical judgment. Always consider patient-specific factors.
+    </div>
+</div>
+
+<script>
+(function(){
+    // ============ SCORE STATE ============
+    let currentScore = 0;
+    let maxScore = 0;
+    let questionCount = 0;
+    let totalQuestions = 0;
+    let history = ['Start'];
+    let previousNodes = [];
+    let answers = {};
+    
+    // ============ NODE DEFINITIONS ============
+    const rootNode = {
+        id: 'root',
+        question: 'Select clinical pathway for evaluation:',
+        options: [
+            { text: 'Deep Vein Thrombosis (DVT)', next: 'dvt_wells_1', label: 'DVT Pathway (Wells)', score: 0 },
+            { text: 'Pulmonary Embolism (PE)', next: 'pe_initial', label: 'PE Pathway (Geneva/PERC)', score: 0 }
+        ],
+        isTerminal: false,
+        questionNum: 1
+    };
+    
+    const dvtNodes = [
+        { id: 'dvt_wells_1', question: 'Active cancer (treatment within 6 months or palliative)?', scoreVal: 1, questionNum: 2 },
+        { id: 'dvt_wells_2', question: 'Paralysis, paresis, or recent plaster immobilisation of lower extremity?', scoreVal: 1, questionNum: 3 },
+        { id: 'dvt_wells_3', question: 'Recently bedridden >3 days or major surgery within 4 weeks?', scoreVal: 1, questionNum: 4 },
+        { id: 'dvt_wells_4', question: 'Localised tenderness along distribution of deep veins?', scoreVal: 1, questionNum: 5 },
+        { id: 'dvt_wells_5', question: 'Entire leg swelling?', scoreVal: 1, questionNum: 6 },
+        { id: 'dvt_wells_6', question: 'Calf swelling >3 cm compared to asymptomatic leg?', scoreVal: 1, questionNum: 7 },
+        { id: 'dvt_wells_7', question: 'Pitting oedema (greater in symptomatic leg)?', scoreVal: 1, questionNum: 8 },
+        { id: 'dvt_wells_8', question: 'Collateral superficial veins (non-varicose)?', scoreVal: 1, questionNum: 9 },
+        { id: 'dvt_wells_9', question: 'Previously documented DVT?', scoreVal: 1, questionNum: 10 }
+    ];
+    
+    const peInitialNode = {
+        id: 'pe_initial',
+        question: 'PE Evaluation — Select assessment tool:',
+        options: [
+            { text: 'Revised Geneva Score', next: 'geneva_1', label: 'Geneva Score', score: 0 },
+            { text: 'PERC Rule (low pretest probability)', next: 'perc_1', label: 'PERC Rule', score: 0 }
+        ],
+        isTerminal: false,
+        questionNum: 2
+    };
+    
+    const genevaNodes = [
+        { id: 'geneva_1', question: 'Age ≥65 years?', scoreVal: 1, questionNum: 3 },
+        { id: 'geneva_2', question: 'Previous DVT or PE?', scoreVal: 3, questionNum: 4 },
+        { id: 'geneva_3', question: 'Surgery or fracture within 1 month?', scoreVal: 2, questionNum: 5 },
+        { id: 'geneva_4', question: 'Active malignancy (solid or haematological)?', scoreVal: 2, questionNum: 6 },
+        { id: 'geneva_5', question: 'Haemoptysis?', scoreVal: 2, questionNum: 7 },
+        { id: 'geneva_6', question: 'Unilateral lower limb pain?', scoreVal: 3, questionNum: 8 },
+        { id: 'geneva_7', question: 'Pain on leg deep palpation or unilateral oedema?', scoreVal: 4, questionNum: 9 },
+        { id: 'geneva_8', question: 'Heart rate ≥95 bpm?', scoreVal: 5, questionNum: 10 }
+    ];
+    
+    const percNodes = [
+        { id: 'perc_1', question: 'Age ≥50 years?', scoreVal: 1, questionNum: 3 },
+        { id: 'perc_2', question: 'Heart rate ≥100 bpm?', scoreVal: 1, questionNum: 4 },
+        { id: 'perc_3', question: 'O₂ saturation <95% on room air?', scoreVal: 1, questionNum: 5 },
+        { id: 'perc_4', question: 'Unilateral leg swelling?', scoreVal: 1, questionNum: 6 },
+        { id: 'perc_5', question: 'Haemoptysis?', scoreVal: 1, questionNum: 7 },
+        { id: 'perc_6', question: 'Surgery or trauma requiring hospitalization within 4 weeks?', scoreVal: 1, questionNum: 8 },
+        { id: 'perc_7', question: 'Prior DVT or PE?', scoreVal: 1, questionNum: 9 },
+        { id: 'perc_8', question: 'Hormone use (OCP, HRT, or estrogen)?', scoreVal: 1, questionNum: 10 }
+    ];
+    
+    const dvtResultNode = { id: 'dvt_result', isTerminal: true, type: 'dvt' };
+    const genevaResultNode = { id: 'geneva_result', isTerminal: true, type: 'geneva' };
+    const percResultNode = { id: 'perc_result', isTerminal: true, type: 'perc' };
+    
+    // ============ BUILD NODE MAP ============
+    const nodeMap = {};
+    nodeMap['root'] = rootNode;
+    nodeMap['pe_initial'] = peInitialNode;
+    
+    dvtNodes.forEach((node, i) => {
+        nodeMap[node.id] = { ...node, isTerminal: false, nextId: i < dvtNodes.length - 1 ? dvtNodes[i + 1].id : 'dvt_result' };
+    });
+    genevaNodes.forEach((node, i) => {
+        nodeMap[node.id] = { ...node, isTerminal: false, nextId: i < genevaNodes.length - 1 ? genevaNodes[i + 1].id : 'geneva_result' };
+    });
+    percNodes.forEach((node, i) => {
+        nodeMap[node.id] = { ...node, isTerminal: false, nextId: i < percNodes.length - 1 ? percNodes[i + 1].id : 'perc_result' };
+    });
+    
+    nodeMap['dvt_result'] = dvtResultNode;
+    nodeMap['geneva_result'] = genevaResultNode;
+    nodeMap['perc_result'] = percResultNode;
+    
+    let currentPathway = null;
+    let currentNode = rootNode;
+    
+    // ============ DOM REFS ============
+    const questionText = document.getElementById('questionText');
+    const questionNumber = document.getElementById('questionNumber');
+    const btnYes = document.getElementById('btnYes');
+    const btnNo = document.getElementById('btnNo');
+    const btnBack = document.getElementById('btnBack');
+    const btnReset = document.getElementById('btnReset');
+    const resultTitle = document.getElementById('resultTitle');
+    const resultDetail = document.getElementById('resultDetail');
+    const scoreNumber = document.getElementById('scoreNumber');
+    const scoreLabel = document.getElementById('scoreLabel');
+    const scoreDisplay = document.getElementById('scoreDisplay');
+    const recommendationBox = document.getElementById('recommendationBox');
+    const hypercoagPanel = document.getElementById('hypercoagPanel');
+    const hypercoagContent = document.getElementById('hypercoagContent');
+    const ckdPanel = document.getElementById('ckdPanel');
+    const ckdContent = document.getElementById('ckdContent');
+    const tpaPanel = document.getElementById('tpaPanel');
+    const tpaContent = document.getElementById('tpaContent');
+    const surgeryPanel = document.getElementById('surgeryPanel');
+    const surgeryContent = document.getElementById('surgeryContent');
+    const hitPanel = document.getElementById('hitPanel');
+    const hitContent = document.getElementById('hitContent');
+    const bridgePanel = document.getElementById('bridgePanel');
+    const bridgeContent = document.getElementById('bridgeContent');
+    const dosingPanel = document.getElementById('dosingPanel');
+    const dosingContent = document.getElementById('dosingContent');
+    const historyPath = document.getElementById('historyPath');
+    const progressFill = document.getElementById('progressFill');
+    
+    function updateProgress() {
+        if (totalQuestions === 0) { progressFill.style.width = '0%'; return; }
+        progressFill.style.width = Math.min((questionCount / totalQuestions) * 100, 100) + '%';
+    }
+    
+    function resetScore() {
+        currentScore = 0; maxScore = 0; questionCount = 0; totalQuestions = 0; answers = {};
+    }
+    
+    function setPathway(pathway) {
+        currentPathway = pathway;
+        resetScore();
+        switch(pathway) {
+            case 'dvt': maxScore = 9; totalQuestions = 9; resultTitle.textContent = 'DVT Wells Score Assessment'; break;
+            case 'geneva': maxScore = 22; totalQuestions = 8; resultTitle.textContent = 'PE Revised Geneva Score Assessment'; break;
+            case 'perc': maxScore = 8; totalQuestions = 8; resultTitle.textContent = 'PERC Rule Assessment'; break;
+            default: maxScore = 0; totalQuestions = 0;
+        }
+        scoreNumber.textContent = '0';
+        scoreLabel.textContent = `Score: 0 / ${maxScore}`;
+        updateProgress();
+    }
+    
+    function getDetailedDosing() {
+        return `
+<span style="font-weight:600; color:#3a3a8b;">💊 COMPREHENSIVE ANTICOAGULANT DOSING PROTOCOLS</span>
+
+<span style="font-weight:600; color:#3a3a8b;">🔵 UNFRACTIONATED HEPARIN (UFH) — IV Infusion</span>
+
+<span style="font-weight:600;">Acute VTE Treatment (Weight-Based Nomogram):</span>
+• <span style="font-weight:600;">Loading dose:</span> 80 units/kg IV bolus (max 10,000 units)
+• <span style="font-weight:600;">Initial infusion:</span> 18 units/kg/hr IV continuous
+• <span style="font-weight:600;">Target aPTT:</span> 1.5-2.5x control (usually 60-80 seconds)
+• <span style="font-weight:600;">Check aPTT:</span> Every 6 hours until therapeutic, then daily
+
+<span style="font-weight:600;">aPTT-Based Titration (Standard Nomogram):</span>
+• aPTT <35 sec (<1.2x): Bolus 80 units/kg + increase rate by 4 units/kg/hr
+• aPTT 35-45 sec (1.2-1.5x): Bolus 40 units/kg + increase rate by 2 units/kg/hr
+• aPTT 46-70 sec (1.5-2.3x): Therapeutic — NO CHANGE
+• aPTT 71-90 sec (2.3-3x): Decrease rate by 2 units/kg/hr
+• aPTT >90 sec (>3x): Hold infusion 1 hour + decrease rate by 3 units/kg/hr
+
+<span style="font-weight:600;">UFH Subcutaneous (Alternative for VTE Treatment):</span>
+• 333 units/kg SC once daily (no monitoring needed if adjusted for weight)
+• OR 250 units/kg SC BID (monitor aPTT mid-interval, target 1.5-2.5x)
+• Rarely used; IV preferred for acute treatment
+
+<span style="font-weight:600;">UFH Prophylaxis (Standard):</span>
+• 5,000 units SC q8h OR q12h (depending on risk)
+• No monitoring required for prophylaxis doses
+
+<span style="font-weight:600; color:#3a3a8b;">🟢 ENOXAPARIN (Lovenox) — LMWH</span>
+
+<span style="font-weight:600;">Acute VTE Treatment (Outpatient/Inpatient):</span>
+• <span style="font-weight:600;">Standard dose:</span> 1 mg/kg SC q12h (BID regimen)
+• <span style="font-weight:600;">Alternative:</span> 1.5 mg/kg SC once daily (inpatient, less data)
+• <span style="font-weight:600;">Duration:</span> Minimum 5 days + overlap with warfarin until INR ≥2.0
+• <span style="font-weight:600;">Bridge to warfarin:</span> Start warfarin on day 1, stop enoxaparin after ≥5 days AND INR ≥2.0 ×2
+
+<span style="font-weight:600;">CKD Dose Adjustment (Critical):</span>
+• <span style="color:#1a6b4b;">CKD 1-2 (CrCl ≥60):</span> 1 mg/kg BID (standard)
+• <span style="color:#1a6b4b;">CKD 3 (CrCl 30-59):</span> 1 mg/kg BID (standard, but monitor anti-Xa)
+• <span style="color:#856404;">CKD 4 (CrCl 15-29):</span> ⚠️ 1 mg/kg ONCE DAILY — monitor anti-Xa
+• <span style="color:#8b1a1a;">CKD 5/ESRD (CrCl <15):</span> AVOID — use UFH instead
+• <span style="font-weight:600;">Anti-Xa monitoring:</span> Target 0.5-1.0 IU/mL (trough, 4h post-dose)
+
+<span style="font-weight:600;">Enoxaparin Prophylaxis:</span>
+• Standard risk: 40 mg SC daily
+• High risk (orthopedic, trauma): 30 mg SC q12h
+• Bariatric surgery: 40 mg q12h (consider BMI-based dosing)
+
+<span style="font-weight:600;">Pregnancy VTE Treatment:</span>
+• 1 mg/kg BID (therapeutic), check anti-Xa q1-3 months
+• Avoid in epidural/spinal anesthesia (stop ≥24h before)
+
+<span style="font-weight:600; color:#3a3a8b;">🔵 APIXABAN (Eliquis) — Direct Factor Xa Inhibitor</span>
+
+<span style="font-weight:600;">Acute VTE Treatment (FDA/EMA Approved):</span>
+• <span style="font-weight:600;">Initial (Days 1-7):</span> 10 mg PO BID (with or without food)
+• <span style="font-weight:600;">Maintenance (Day 8+):</span> 5 mg PO BID
+• <span style="font-weight:600;">Extended therapy (after 6 months):</span> 2.5 mg PO BID (if indicated)
+• <span style="font-weight:600;">Total duration:</span> 3-6 months minimum; indefinite if unprovoked/recurrent
+
+<span style="font-weight:600;">Dose Reduction Criteria (for 2.5 mg BID maintenance):</span>
+• Age ≥80 years AND weight ≤60 kg AND creatinine ≥1.5 mg/dL
+• OR CKD 5 on hemodialysis (5 mg BID acute → 2.5 mg BID)
+• DO NOT reduce dose for age alone or weight alone
+
+<span style="font-weight:600;">CKD Dosing:</span>
+• CrCl ≥30: Standard dose (no adjustment)
+• CrCl 15-29: Standard initial dose; consider 2.5 mg BID long-term
+• CrCl <15/ESRD on HD: 5 mg BID acute, then 2.5 mg BID (limited data)
+• <span style="color:#1a6b4b;">✅ Safest DOAC in CKD (27% renal clearance)</span>
+
+<span style="font-weight:600;">Atrial Fibrillation Dosing (if concurrent):</span>
+• Standard: 5 mg BID
+• Dose reduction: 2.5 mg BID if ≥2 criteria (age ≥80, weight ≤60 kg, Cr ≥1.5)
+
+<span style="font-weight:600;">Key Points:</span>
+• Take with or without food
+• If missed dose: take as soon as remembered (same day), do NOT double dose
+• No routine coagulation monitoring required
+• Half-life: 12 hours (8-15h in normal renal function)
+
+<span style="font-weight:600; color:#3a3a8b;">🔴 RIVAROXABAN (Xarelto) — Direct Factor Xa Inhibitor</span>
+
+<span style="font-weight:600;">Acute VTE Treatment:</span>
+• <span style="font-weight:600;">Initial (Days 1-21):</span> 15 mg PO BID WITH FOOD (mandatory!)
+• <span style="font-weight:600;">Maintenance (Day 22+):</span> 20 mg PO daily WITH FOOD
+• <span style="font-weight:600;">Extended therapy (after 6 months):</span> 10 mg PO daily (if at risk for recurrence)
+
+<span style="font-weight:600;">Food Requirement — CRITICAL:</span>
+• <span style="color:#8b1a1a;">15 mg and 20 mg doses MUST be taken with food</span> (largest meal of day)
+• Without food: bioavailability drops ~30-40% → subtherapeutic levels
+• 10 mg dose can be taken without food
+
+<span style="font-weight:600;">CKD Dosing:</span>
+• CrCl ≥50: Standard dose (no adjustment)
+• CrCl 15-49: ⚠️ Consider 15 mg daily after initial 21 days (instead of 20 mg)
+• CrCl <15: AVOID (limited data)
+• <span style="color:#856404;">⚠️ Moderate renal dependence (~35% renal clearance)</span>
+
+<span style="font-weight:600;">Atrial Fibrillation (if concurrent):</span>
+• CrCl >50: 20 mg daily with evening meal
+• CrCl 15-50: 15 mg daily with evening meal
+
+<span style="font-weight:600;">Key Points:</span>
+• Half-life: 5-9 hours (young), 11-13 hours (elderly)
+• Missed dose (15 mg BID phase): take immediately, may take 2 tablets at once
+• Missed dose (20 mg daily): take immediately, do NOT double next day
+• Crushable tablet (can be given via NG tube with applesauce)
+
+<span style="font-weight:600; color:#3a3a8b;">🟣 EDOXABAN (Savaysa/Lixiana) — Direct Factor Xa Inhibitor</span>
+
+<span style="font-weight:600;">Acute VTE Treatment:</span>
+• <span style="font-weight:600;">Requirement:</span> Must receive 5-10 days of parenteral anticoagulation FIRST (LMWH/UFH)
+• <span style="font-weight:600;">Then transition to:</span> 60 mg PO once daily
+• <span style="font-weight:600;">Duration:</span> 3-6 months minimum
+
+<span style="font-weight:600;">Dose Reduction to 30 mg daily (if ANY of these):</span>
+• CrCl 15-50 mL/min
+• Body weight ≤60 kg
+• Concurrent use of strong P-gp inhibitors (verapamil, quinidine, azithromycin, ketoconazole)
+• <span style="color:#856404;">⚠️ Do NOT use if CrCl <15 mL/min (contraindicated)</span>
+
+<span style="font-weight:600;">Atrial Fibrillation (if concurrent):</span>
+• 60 mg daily (same criteria for 30 mg dose reduction)
+
+<span style="font-weight:600;">Key Points:</span>
+• Take with or without food
+• Half-life: 10-14 hours
+• <span style="color:#8b1a1a;">NOT for acute VTE monotherapy</span> (must have 5-10 days parenteral AC first)
+• Avoid in moderate-severe liver disease (ALT >2x ULN)
+
+<span style="font-weight:600; color:#3a3a8b;">🟠 DABIGATRAN (Pradaxa) — Direct Thrombin Inhibitor</span>
+
+<span style="font-weight:600;">Acute VTE Treatment:</span>
+• <span style="font-weight:600;">Requirement:</span> Must receive 5-10 days of parenteral anticoagulation FIRST
+• <span style="font-weight:600;">Then transition to:</span> 150 mg PO BID
+• <span style="font-weight:600;">Alternative (age ≥80 or gastritis risk):</span> 110 mg PO BID
+
+<span style="font-weight:600;">CKD Dosing (CRITICAL):</span>
+• CrCl ≥50: 150 mg BID (standard)
+• CrCl 30-49: ⚠️ Consider 110 mg BID (based on RE-COVER data)
+• CrCl <30: ❌ CONTRAINDICATED (80% renal clearance)
+• <span style="color:#8b1a1a;">❌ Highest renal dependence — DO NOT use in CKD 4-5</span>
+
+<span style="font-weight:600;">Atrial Fibrillation (if concurrent):</span>
+• CrCl >30: 150 mg BID
+• CrCl 15-30: 75 mg BID (FDA) or 110 mg BID (EMA)
+
+<span style="font-weight:600;">Key Points:</span>
+• <span style="color:#8b1a1a;">DO NOT crush/chew/open capsules</span> (bioavailability increases 75% → bleeding risk!)
+• Swallow whole with water, with or without food
+• Half-life: 12-17 hours (CrCl ≥80); up to 28 hours in CKD
+• Higher GI bleeding risk vs warfarin (especially age >75)
+• Idarucizumab (Praxbind) available for reversal: 5g IV (2 vials)
+
+<span style="font-weight:600; color:#3a3a8b;">🟡 FONDAPARINUX (Arixtra) — Indirect Factor Xa Inhibitor</span>
+
+<span style="font-weight:600;">Acute VTE Treatment:</span>
+• <span style="font-weight:600;">Weight-based SC once daily:</span>
+  - <50 kg: 5 mg SC daily
+  - 50-100 kg: 7.5 mg SC daily
+  - >100 kg: 10 mg SC daily
+• <span style="font-weight:600;">Duration:</span> Minimum 5 days + overlap with warfarin
+
+<span style="font-weight:600;">CKD Dosing — CONTRAINDICATED if CrCl <30:</span>
+• CrCl ≥30: Standard weight-based dose
+• CrCl 20-29: ⚠️ Use with extreme caution (limited data)
+• CrCl <20: ❌ CONTRAINDICATED (accumulates, bleeding risk)
+• <span style="color:#8b1a1a;">Must check CrCl before each dose</span>
+
+<span style="font-weight:600;">VTE Prophylaxis:</span>
+• Standard: 2.5 mg SC daily (start 6-8h post-op)
+• Orthopedic surgery: 2.5 mg SC daily
+• Duration: 5-9 days (hip replacement), extended to 35 days if high risk
+
+<span style="font-weight:600;">Superficial Vein Thrombosis (SVT) Treatment:</span>
+• 2.5 mg SC daily ×45 days (if SVT >5 cm or near saphenofemoral junction)
+
+<span style="font-weight:600;">HIT (Off-Label but Common):</span>
+• Same weight-based dosing as VTE treatment
+• <span style="color:#856404;">⚠️ Rare HIT risk (0.1%) — but much lower than heparin</span>
+• No cross-reactivity in most HIT studies
+
+<span style="font-weight:600;">Key Points:</span>
+• NO reversal agent available (protamine does NOT work)
+• Half-life: 17-21 hours (long — good for compliance, bad for bleeding)
+• 100% renal clearance — strictly avoid in significant CKD
+• Do NOT use in epidural/spinal anesthesia (risk of spinal hematoma)
+• Safe in HIT (synthetic pentasaccharide, no animal source)
+
+<span style="font-weight:600; color:#3a3a8b;">🔴 ARGATROBAN — Direct Thrombin Inhibitor (IV)</span>
+
+<span style="font-weight:600;">Acute HIT Treatment (FDA Approved):</span>
+• <span style="font-weight:600;">Initial infusion:</span> 2 µg/kg/min IV continuous (NO BOLUS)
+• <span style="font-weight:600;">Target aPTT:</span> 1.5-3.0x baseline (usually 45-90 seconds)
+• <span style="font-weight:600;">Check aPTT:</span> 2 hours after starting, then q4h until stable, then daily
+
+<span style="font-weight:600;">Dose Reduction Scenarios (Start LOWER):</span>
+• <span style="font-weight:600;">Liver dysfunction (bilirubin >1.5 mg/dL or ALT >3x ULN):</span> 0.5 µg/kg/min
+• <span style="font-weight:600;">Heart failure (moderate-severe):</span> 0.5-1.0 µg/kg/min
+• <span style="font-weight:600;">Post-cardiac surgery:</span> 0.5-1.0 µg/kg/min (higher bleeding risk)
+• <span style="font-weight:600;">Critically ill/ICU:</span> 0.5-1.2 µg/kg/min (lower doses often sufficient)
+• <span style="color:#1a6b4b;">✅ SAFE in ALL stages of CKD (no renal clearance — hepatic metabolism)</span>
+
+<span style="font-weight:600;">aPTT-Based Titration:</span>
+• aPTT <1.5x baseline: Increase by 0.5 µg/kg/min
+• aPTT 1.5-3.0x: Therapeutic — NO CHANGE
+• aPTT >3.0x baseline: Hold 1 hour, decrease by 0.5 µg/kg/min, recheck in 2h
+• Max dose: 10 µg/kg/min (rarely needed)
+
+<span style="font-weight:600;">Transition to Warfarin (Overlap):</span>
+• Start warfarin when platelets >150K and clinically stable
+• Overlap argatroban + warfarin for ≥5 days
+• Target INR >4.0 during overlap (argatroban falsely elevates INR)
+• Stop argatroban when INR ≥2.0 on warfarin alone
+• Recheck INR 4-6 hours after stopping argatroban
+
+<span style="font-weight:600;">PCI/Coronary Indication (Separate from VTE):</span>
+• Bolus: 350 µg/kg IV over 3-5 minutes
+• Infusion: 25 µg/kg/min IV
+• Target ACT: 300-450 seconds
+
+<span style="font-weight:600;">Key Points:</span>
+• Half-life: 39-51 minutes (short, ideal for ICU)
+• NO reversal agent (but short half-life helps)
+• Hepatic metabolism (safe in renal failure)
+• False elevation of INR (chromogenic factor X preferred if on warfarin overlap)
+• DO NOT bolus for HIT treatment (increased bleeding risk)
+• Monitor daily: aPTT, INR, CBC, renal/hepatic function
+
+<span style="font-weight:600; color:#3a3a8b;">🔵 BIVALIRUDIN (Angiomax) — Direct Thrombin Inhibitor (IV)</span>
+
+<span style="font-weight:600;">HIT Treatment (Off-Label, Growing Evidence):</span>
+• <span style="font-weight:600;">Initial infusion:</span> 0.15-0.20 mg/kg/hr IV continuous (NO BOLUS for HIT)
+• <span style="font-weight:600;">Target aPTT:</span> 1.5-2.5x baseline
+• <span style="font-weight:600;">Check aPTT:</span> 2 hours after starting, then q4h, then daily
+
+<span style="font-weight:600;">CKD Dose Adjustment (Mixed Renal/Hepatic Clearance):</span>
+• CrCl >60: 0.15 mg/kg/hr (standard)
+• CrCl 30-59: 0.10-0.12 mg/kg/hr (25% reduction)
+• CrCl <30: 0.05-0.08 mg/kg/hr (50% reduction)
+• ESRD on HD: 0.03-0.05 mg/kg/hr (limited data, avoid if possible)
+
+<span style="font-weight:600;">aPTT Titration:</span>
+• aPTT <1.5x baseline: Increase by 0.05 mg/kg/hr
+• aPTT 1.5-2.5x: Therapeutic — NO CHANGE
+• aPTT >2.5x: Decrease by 0.05 mg/kg/hr, recheck in 2h
+
+<span style="font-weight:600;">PCI Indication (FDA Approved):</span>
+• Bolus: 0.75 mg/kg IV
+• Infusion: 1.75 mg/kg/hr during PCI (continue up to 4h post-PCI)
+
+<span style="font-weight:600;">Key Points:</span>
+• Half-life: 25 minutes (shorter than argatroban)
+• Enzymatic degradation (less organ-dependent)
+• 20% renal clearance (less than argatroban's 0% renal)
+• <span style="color:#856404;">⚠️ Reduce dose in CKD 3-5</span>
+• Cheaper than argatroban (generic available)
+• Limited HIT data but growing evidence base
+
+<span style="font-weight:600; color:#3a3a8b;">🔴 WARFARIN (Coumadin) — Vitamin K Antagonist</span>
+
+<span style="font-weight:600;">Initial Dosing:</span>
+• <span style="font-weight:600;">Standard initiation:</span> 5 mg PO daily ×2-3 days, then adjust based on INR
+• <span style="font-weight:600;">Elderly/liver disease/malnourished:</span> 2-3 mg PO daily (lower starting dose)
+• <span style="font-weight:600;">Overlap with heparin/LMWH:</span> Minimum 5 days AND INR ≥2.0 ×2 readings
+• <span style="font-weight:600;">Target INR:</span> 2.0-3.0 (VTE, AF, most indications)
+
+<span style="font-weight:600;">INR-Based Titration (Maintenance):</span>
+• INR <1.5: Increase weekly dose by 10-20%
+• INR 1.5-1.9: Increase by 5-10%
+• INR 2.0-3.0: Therapeutic — NO CHANGE
+• INR 3.1-3.5: Decrease by 5-10% OR hold 1 dose
+• INR 3.6-4.0: Hold 1 dose, decrease by 10-15%
+• INR 4.1-4.9: Hold 1-2 doses, decrease by 15-20%, consider vitamin K 1-2 mg PO if bleeding risk
+• INR 5.0-9.0 (no bleeding): Hold warfarin, vitamin K 1-2.5 mg PO, recheck INR in 24h
+• INR >9.0 (no bleeding): Hold warfarin, vitamin K 2.5-5 mg PO, recheck in 12-24h
+• Any INR + serious bleeding: Hold warfarin, vitamin K 10 mg IV slow + 4F-PCC (Kcentra) 25-50 units/kg
+
+<span style="font-weight:600;">Special Target INRs:</span>
+• Mechanical mitral valve: 2.5-3.5
+• Mechanical aortic valve + risk factors: 2.5-3.5
+• Mechanical aortic valve (bileaflet, no risk): 2.0-3.0
+• Antiphospholipid syndrome (APS): 2.5-3.5 (or INR 2.0-3.0 + ASA 81 mg)
+
+<span style="font-weight:600;">Key Drug Interactions (Partial List):</span>
+• <span style="color:#8b1a1a;">INCREASE INR (bleeding risk):</span> Amiodarone, metronidazole, TMP-SMX, fluconazole, ciprofloxacin, omeprazole, statins, APAP >2g/day
+• <span style="color:#1a6b4b;">DECREASE INR (clot risk):</span> Rifampin, carbamazepine, phenytoin, vitamin K-rich foods (kale, spinach, broccoli)
+• <span style="font-weight:600;">Always check drug interactions when starting new medications</span>
+
+<span style="font-weight:600; color:#3a3a8b;">📊 ANTICOAGULANT COST COMPARISON (Approximate):</span>
+• Warfarin: $4-10/month (generic)
+• Enoxaparin: $100-500/course (depending on duration)
+• Apixaban: $400-550/month (brand)
+• Rivaroxaban: $400-550/month (brand)
+• Dabigatran: $400-500/month (brand)
+• Argatroban: $800-1,500/day (IV, inpatient)
+• Bivalirudin: $300-600/day (IV, inpatient)
+• Fondaparinux: $50-100/dose (SC)
+
+<span style="font-weight:600; color:#3a3a8b;">🔄 REVERSAL AGENTS (When Available):</span>
+• <span style="font-weight:600;">Warfarin:</span> Vitamin K (PO/IV) + 4F-PCC (Kcentra) or FFP
+• <span style="font-weight:600;">UFH/LMWH:</span> Protamine sulfate (1 mg per 100 units UFH; partial for LMWH)
+• <span style="font-weight:600;">Dabigatran:</span> Idarucizumab (Praxbind) 5g IV
+• <span style="font-weight:600;">Apixaban/Rivaroxaban:</span> Andexanet alfa (Andexxa) — bolus + infusion
+• <span style="font-weight:600;">Argatroban/Bivalirudin:</span> No specific reversal (short half-life, supportive care)
+• <span style="font-weight:600;">Fondaparinux:</span> NO reversal (protamine ineffective); consider rFVIIa off-label
+
+<span style="font-weight:600; color:#3a3a8b;">⚡ INITIAL VTE TREATMENT ALGORITHM (Choose ONE Pathway):</span>
+
+<span style="font-weight:600;">Pathway A — DOAC Monotherapy (Preferred for most patients):</span>
+1. Apixaban 10 mg BID ×7d → 5 mg BID (no lead-in)
+2. Rivaroxaban 15 mg BID ×21d → 20 mg daily (no lead-in)
+3. Edoxaban 60 mg daily AFTER 5-10 days LMWH/UFH (lead-in required)
+4. Dabigatran 150 mg BID AFTER 5-10 days LMWH/UFH (lead-in required)
+
+<span style="font-weight:600;">Pathway B — LMWH/UFH → Warfarin (Traditional):</span>
+1. Start LMWH (enoxaparin 1 mg/kg BID) or UFH IV
+2. Start warfarin 5 mg daily on Day 1-2
+3. Continue overlap ≥5 days AND until INR ≥2.0
+4. Stop LMWH/UFH when INR therapeutic
+
+<span style="font-weight:600;">Pathway C — Extended/Long-Term (After 3-6 Months):</span>
+• Apixaban 2.5 mg BID (reduced dose)
+• Rivaroxaban 10 mg daily (reduced dose)
+• Warfarin INR 2.0-3.0
+• Aspirin 81-100 mg daily (less effective than AC, but safer)`;
+    }
+    
+    function getHITGuidance() {
+        return `
+<span style="font-weight:600; color:#8b4a2b;">🩸 Heparin-Induced Thrombocytopenia (HIT) — Comprehensive Guide</span>
+
+<span style="font-weight:600; color:#8b4a2b;">📊 Epidemiology & Pathophysiology:</span>
+• <span style="font-weight:600;">Incidence:</span> 1-5% with UFH, 0.1-1% with LMWH (10x lower risk)
+• <span style="font-weight:600;">Type I HIT:</span> Non-immune, early onset (1-4 days), mild drop (platelets >100K), benign
+• <span style="font-weight:600;">Type II HIT:</span> Immune-mediated IgG against PF4-heparin complex → platelet activation → thrombosis
+• <span style="font-weight:600;">Timing:</span> 5-14 days after exposure (or <24h if recent heparin within 100 days)
+• <span style="font-weight:600;">Thrombosis risk:</span> 50% of untreated HIT patients develop VTE/ATE within 30 days
+
+<span style="font-weight:600; color:#8b4a2b;">🔍 Diagnosis — 4T Score (see detailed dosing panel for treatment):</span>
+<span style="font-weight:600;">Thrombocytopenia:</span> 
+  • Platelet fall >50% + nadir ≥20K → 2 points
+  • Platelet fall 30-50% or nadir 10-19K → 1 point
+  
+<span style="font-weight:600;">Timing:</span>
+  • Day 5-10 (or ≤1 day if recent heparin) → 2 points
+  • >Day 10 or unclear → 1 point
+
+<span style="font-weight:600;">Thrombosis:</span>
+  • New thrombosis, skin necrosis → 2 points
+  • Progressive/recurrent thrombosis → 1 point
+
+<span style="font-weight:600;">Other cause:</span>
+  • No other cause → 2 points
+  • Possible other cause → 1 point
+
+<span style="font-weight:600; color:#8b4a2b;">📊 4T Score Interpretation:</span>
+• <span class="risk-badge risk-high">≥6 points: HIGH probability</span> → STOP heparin, start Argatroban/Bivalirudin, send HIT ELISA + SRA
+• <span class="risk-badge risk-intermediate">4-5 points: INTERMEDIATE</span> → STOP heparin, consider alternative AC, send workup
+• <span class="risk-badge risk-low">≤3 points: LOW probability</span> → HIT unlikely, can continue heparin
+
+<span style="font-weight:600; color:#8b4a2b;">🔄 HIT Transition Protocol:</span>
+1. STOP all heparin (including flushes, coated catheters, LMWH)
+2. Start Argatroban 2 µg/kg/min or Bivalirudin 0.15 mg/kg/hr
+3. DO NOT give warfarin alone (venous limb gangrene risk)
+4. Once platelets >150K → add warfarin (overlap ≥5 days, INR 2-3)
+5. DOAC transition: when platelets >150K and clinically stable
+
+<span style="color:#8b1a1a;">⚠️ Prophylactic platelet transfusions CONTRAINDICATED in HIT</span>`;
+    }
+    
+    function getBridgeGuidance() {
+        return `
+<span style="font-weight:600; color:#1a5b3a;">🌉 Warfarin Bridging & Perioperative Anticoagulation Management</span>
+
+<span style="font-weight:600; color:#1a5b3a;">📋 When to Bridge Warfarin (Perioperative):</span>
+
+<span style="font-weight:600; color:#8b1a1a;">🔴 HIGH Thrombotic Risk → BRIDGE:</span>
+• Mechanical heart valve (mitral; aortic with risk factors)
+• VTE within <3 months (acute proximal DVT/PE)
+• Antiphospholipid syndrome with arterial thrombosis
+• <span style="font-weight:600;">Annual risk without AC: >10%</span>
+
+<span style="font-weight:600; color:#1a6b4b;">🟢 LOW Risk → NO Bridging:</span>
+• VTE >12 months ago (single episode)
+• AF with CHA₂DS₂-VASc <5
+• Bioprosthetic valve (>3 months post-op)
+• <span style="font-weight:600;">Annual risk: <5%</span>
+
+<span style="font-weight:600; color:#1a5b3a;">⏰ Standard Bridging Protocol:</span>
+<span style="font-weight:600;">Pre-op:</span> Stop warfarin Day -5 → Start LMWH Day -3 → Last LMWH 24h pre-op
+<span style="font-weight:600;">Post-op:</span> Resume LMWH 24-72h post-op + warfarin → Stop LMWH when INR ≥2.0
+
+<span style="font-weight:600; color:#1a5b3a;">🩸 HIT Patient Bridging:</span>
+• Fondaparinux 5-10 mg SC daily (CrCl ≥30, stop 36-48h pre-op)
+• Argatroban IV (inpatient, stop 2-4h pre-op)
+• DOAC bridging (apixaban off-label, stop 24-48h pre-op)
+
+<span style="font-weight:600; color:#1a5b3a;">🔄 DOAC Perioperative (No Bridging Needed):</span>
+• Apixaban/Rivaroxaban: Stop 24h (low risk) / 48h (high risk) pre-op
+• Dabigatran: Stop 24-96h depending on CrCl
+• Resume 24-72h post-op (bleeding risk dependent)`;
+    }
+    
+    function getCKDDosingGuidance() {
+        return `
+<span style="font-weight:600; color:#2b4a8b;">📊 KDIGO CKD Classification:</span>
+• <span style="font-weight:600;">Stage 3a:</span> eGFR 45-59 | <span style="font-weight:600;">Stage 3b:</span> eGFR 30-44
+• <span style="font-weight:600;">Stage 4:</span> eGFR 15-29 | <span style="font-weight:600;">Stage 5:</span> eGFR <15
+
+<span style="font-weight:600; color:#2b4a8b;">💊 Dosing by CKD Stage:</span>
+
+<span style="font-weight:600;">LMWH (Enoxaparin):</span>
+• CKD 1-3 (eGFR ≥30): 1 mg/kg BID (standard)
+• CKD 4 (eGFR 15-29): 1 mg/kg ONCE daily + anti-Xa monitoring
+• CKD 5 (eGFR <15): Avoid — use UFH
+
+<span style="font-weight:600;">Fondaparinux:</span>
+• CrCl ≥30: Standard weight-based (5/7.5/10 mg daily)
+• CrCl <30: ❌ CONTRAINDICATED
+
+<span style="font-weight:600;">Argatroban:</span>
+• All CKD stages: ✅ SAFE (hepatic clearance, no renal adjustment)
+
+<span style="font-weight:600;">DOACs in CKD (see detailed dosing panel):</span>
+• Apixaban: ✅ Safest (27% renal) — can use in ESRD
+• Rivaroxaban: ⚠️ Caution (35% renal) — avoid in ESRD
+• Edoxaban: ⚠️ Reduce to 30 mg if CrCl <50; avoid if <15
+• Dabigatran: ❌ Contraindicated if CrCl <30 (80% renal)`;
+    }
+    
+    function gettPAGuidance() {
+        return `
+<span style="font-weight:600; color:#8b2b2b;">💉 Systemic Thrombolysis (Alteplase/tPA) for PE</span>
+
+<span style="font-weight:600; color:#8b2b2b;">🔴 INDICATIONS:</span>
+• <span class="severity-badge sev-critical">CRITICAL</span> Massive PE: SBP <90 mmHg, vasopressors, cardiac arrest
+• <span class="severity-badge sev-severe">SEVERE</span> Submassive PE: RV/LV >1.0, troponin ↑, RV hypokinesis
+
+<span style="font-weight:600; color:#8b2b2b;">📋 Dosing:</span>
+• Full-Dose: Alteplase 100 mg IV over 2h (10 mg bolus + 90 mg infusion)
+• Half-Dose (Submassive): 50 mg IV over 2h
+• Cardiac Arrest: 50 mg IV bolus (may repeat ×1)
+
+<span style="color:#8b1a1a;">ICH Risk: 1.5-3.4% | Major bleeding: 6-12%</span>`;
+    }
+    
+    function getSurgeryGuidance() {
+        return `
+<span style="font-weight:600; color:#5b2b8b;">🔪 Surgical Pulmonary Embolectomy</span>
+
+<span style="font-weight:600; color:#8b1a1a;">Class I:</span> tPA contraindication, failed tPA, thrombus-in-transit
+<span style="font-weight:600; color:#856404;">Class IIa:</span> Progressive RV failure despite AC, large saddle embolus
+
+<span style="font-weight:600;">Outcomes:</span> Elective 3-8% | Massive PE 15-25% | Cardiac arrest 30-50%
+<span style="font-weight:600;">ECMO bridge</span> improves outcomes in refractory shock`;
+    }
+    
+    function getHypercoagulableGuidance(terminalType) {
+        return `
+<span style="font-weight:600; color:#8b5e2b;">📊 Epidemiology:</span> ~30-50% of VTE patients have identifiable thrombophilia
+• Factor V Leiden: 20-25% | Prothrombin G20210A: 5-10%
+• Antiphospholipid syndrome: 5-15% | Protein C/S/AT deficiency: <5%
+
+<span style="font-weight:600; color:#8b5e2b;">🩸 When to Test:</span>
+<span style="color:#1a6b4b;">✅ STRONGLY CONSIDER:</span> Age <45, unprovoked VTE, recurrent, unusual sites, family history
+<span style="color:#8b1a1a;">❌ AVOID:</span> Provoked VTE with major risk factor, elderly, during acute event/on AC
+
+<span style="font-weight:600;">Panel:</span> Factor V Leiden, Prothrombin G20210A, APS antibodies, Protein C, S, ATIII
+<span style="font-weight:600;">Timing:</span> 2-4 weeks after completing anticoagulation`;
+    }
+    
+    function renderNode(node) {
+        if (!node) return;
+        if (node.questionNum) questionNumber.textContent = `STEP ${node.questionNum}`;
+        
+        if (node.isTerminal) {
+            questionText.textContent = '✅ Assessment Complete';
+            btnYes.style.display = 'none';
+            btnNo.style.display = 'none';
+            btnBack.style.display = 'inline-block';
+            showTerminalResult(node);
+            updateProgress();
+            return;
+        }
+        
+        questionText.textContent = node.question;
+        btnYes.style.display = 'inline-block';
+        btnNo.style.display = 'inline-block';
+        btnBack.style.display = previousNodes.length > 0 ? 'inline-block' : 'none';
+        
+        if (node.options && node.options.length === 2) {
+            btnYes.textContent = '✓ ' + node.options[0].text;
+            btnNo.textContent = '✗ ' + node.options[1].text;
+        } else {
+            btnYes.textContent = '✓ Yes';
+            btnNo.textContent = '✗ No';
+        }
+        
+        updateProgress();
+        
+        if (currentPathway && !node.isTerminal) {
+            scoreDisplay.style.display = 'flex';
+            scoreNumber.textContent = currentScore;
+            scoreLabel.textContent = `Current score: ${currentScore} / ${maxScore}`;
+            resultDetail.textContent = 'Answer the question above to continue the assessment.';
+            recommendationBox.style.display = 'none';
+            [hypercoagPanel, ckdPanel, tpaPanel, surgeryPanel, hitPanel, bridgePanel, dosingPanel].forEach(p => p.style.display = 'none');
+        }
+    }
+    
+    function showTerminalResult(node) {
+        scoreDisplay.style.display = 'flex';
+        scoreNumber.textContent = currentScore;
+        
+        let detail = '', recommendation = '', scoreText = '', showTPA = false, showSurgery = false;
+        
+        switch(node.type) {
+            case 'dvt':
+                scoreText = `DVT Wells Score: ${currentScore} / 9`;
+                scoreLabel.textContent = scoreText;
+                if (currentScore >= 2) {
+                    detail = '🟡 DVT LIKELY (Wells ≥2)\n\n• Proceed to compression ultrasound\n• If positive → start anticoagulation';
+                    recommendation = '💊 If confirmed: Provoked → 3 months; Unprovoked → consider extended; Cancer → LMWH/DOAC ≥6 months';
+                } else {
+                    detail = '🟢 DVT UNLIKELY (Wells ≤1)\n\n• Order D-dimer\n• If negative → DVT excluded';
+                    recommendation = '📊 Consider alternative diagnoses (Baker\'s cyst, cellulitis).';
+                }
+                resultTitle.textContent = '🩸 DVT Risk Stratification';
+                showTPA = true; showSurgery = false;
+                break;
+            case 'geneva':
+                scoreText = `Revised Geneva Score: ${currentScore} / 22`;
+                scoreLabel.textContent = scoreText;
+                if (currentScore >= 11) {
+                    detail = '🔴 PE LIKELY (Geneva ≥11)\n\n• CTPA directly\n• Echo if hemodynamically unstable';
+                    recommendation = '⚡ Do not delay imaging. See tPA/surgery sections below for severe cases.';
+                } else if (currentScore >= 4) {
+                    detail = '🟡 PE POSSIBLE (Geneva 4-10)\n\n• D-dimer → CTPA if positive';
+                    recommendation = '📊 Age-adjusted D-dimer if age >50.';
+                } else {
+                    detail = '🟢 PE UNLIKELY (Geneva 0-3)\n\n• D-dimer for reassurance';
+                    recommendation = '✅ Consider PERC rule.';
+                }
+                resultTitle.textContent = '🫁 PE Risk Stratification';
+                showTPA = true; showSurgery = true;
+                break;
+            case 'perc':
+                scoreText = `PERC Criteria Met: ${currentScore} / 8`;
+                scoreLabel.textContent = scoreText;
+                if (currentScore === 0) {
+                    detail = '🟢 PERC NEGATIVE\n\n• PE ruled out without D-dimer\n• <2% probability';
+                    recommendation = '✅ PE excluded. No further testing.';
+                } else {
+                    detail = `🟡 PERC POSITIVE (${currentScore}/8)\n\n• Cannot rule out PE\n• Proceed to D-dimer or Geneva/Wells`;
+                    recommendation = '⚠️ Further evaluation required.';
+                }
+                resultTitle.textContent = '📉 PERC Rule Assessment';
+                showTPA = true; showSurgery = true;
+                break;
+        }
+        
+        resultDetail.textContent = detail;
+        if (recommendation) { recommendationBox.textContent = recommendation; recommendationBox.style.display = 'block'; }
+        
+        // Show ALL panels in order: Dosing first (most immediately useful), then HIT, Bridge, CKD, tPA, Surgery, Thrombophilia
+        dosingContent.innerHTML = getDetailedDosing();
+        dosingPanel.style.display = 'block';
+        
+        hitContent.innerHTML = getHITGuidance();
+        hitPanel.style.display = 'block';
+        
+        bridgeContent.innerHTML = getBridgeGuidance();
+        bridgePanel.style.display = 'block';
+        
+        ckdContent.innerHTML = getCKDDosingGuidance();
+        ckdPanel.style.display = 'block';
+        
+        if (showTPA) { tpaContent.innerHTML = gettPAGuidance(); tpaPanel.style.display = 'block'; }
+        else { tpaPanel.style.display = 'none'; }
+        
+        if (showSurgery) { surgeryContent.innerHTML = getSurgeryGuidance(); surgeryPanel.style.display = 'block'; }
+        else { surgeryPanel.style.display = 'none'; }
+        
+        hypercoagContent.innerHTML = getHypercoagulableGuidance(node.type);
+        hypercoagPanel.style.display = 'block';
+        
+        progressFill.style.width = '100%';
+        document.getElementById('resultPanel').scrollTop = 0;
+    }
+    
+    function navigateToNode(nodeId, answerLabel) {
+        const node = nodeMap[nodeId];
+        if (!node) return;
+        if (currentNode && !currentNode.isTerminal && currentNode.id !== 'root' && currentNode.id !== 'pe_initial') {
+            previousNodes.push(currentNode);
+        }
+        if (answerLabel) { history.push(answerLabel); historyPath.textContent = history.join(' → '); }
+        if (nodeId.startsWith('dvt_wells_') && currentPathway !== 'dvt') {
+            setPathway('dvt'); history = ['Start', 'DVT Pathway (Wells)']; previousNodes = [];
+        } else if (nodeId.startsWith('geneva_') && currentPathway !== 'geneva') {
+            setPathway('geneva'); history = ['Start', 'PE Pathway', 'Revised Geneva Score']; previousNodes = [];
+        } else if (nodeId.startsWith('perc_') && currentPathway !== 'perc') {
+            setPathway('perc'); history = ['Start', 'PE Pathway', 'PERC Rule']; previousNodes = [];
+        }
+        currentNode = node;
+        renderNode(node);
+    }
+    
+    function handleAnswer(isYes) {
+        if (currentNode.isTerminal) return;
+        if (currentNode.options) {
+            const option = isYes ? currentNode.options[0] : currentNode.options[1];
+            if (option) { navigateToNode(option.next, option.label || option.text); }
+            return;
+        }
+        const scoreVal = currentNode.scoreVal || 0;
+        if (isYes && scoreVal > 0) currentScore += scoreVal;
+        answers[currentNode.id] = isYes ? 'Yes' : 'No';
+        if (currentNode.nextId && !currentNode.nextId.includes('result')) questionCount++;
+        const label = isYes ? `✓ ${scoreVal > 0 ? '+' + scoreVal : ''}` : `✗ 0`;
+        if (currentNode.nextId) navigateToNode(currentNode.nextId, label);
+    }
+    
+    function goBack() {
+        if (previousNodes.length === 0) {
+            currentNode = rootNode; currentPathway = null; resetScore();
+            history = ['Start']; previousNodes = [];
+            renderNode(currentNode);
+            scoreDisplay.style.display = 'none'; recommendationBox.style.display = 'none';
+            [hypercoagPanel, ckdPanel, tpaPanel, surgeryPanel, hitPanel, bridgePanel, dosingPanel].forEach(p => p.style.display = 'none');
+            resultDetail.textContent = 'Select a clinical pathway above to begin assessment.';
+            return;
+        }
+        const prevNode = previousNodes.pop();
+        if (history.length > 1) history.pop();
+        if (prevNode && !prevNode.isTerminal) {
+            const scoreVal = prevNode.scoreVal || 0;
+            if (answers[prevNode.id] === 'Yes' && scoreVal > 0) currentScore = Math.max(0, currentScore - scoreVal);
+            if (questionCount > 0) questionCount--;
+            delete answers[prevNode.id];
+        }
+        currentNode = prevNode || rootNode;
+        renderNode(currentNode);
+        if (currentPathway && !currentNode.isTerminal) scoreNumber.textContent = currentScore;
+        if (currentNode.id === 'root') {
+            currentPathway = null; resetScore();
+            scoreDisplay.style.display = 'none'; recommendationBox.style.display = 'none';
+            [hypercoagPanel, ckdPanel, tpaPanel, surgeryPanel, hitPanel, bridgePanel, dosingPanel].forEach(p => p.style.display = 'none');
+            resultDetail.textContent = 'Select a clinical pathway above to begin assessment.';
+        }
+    }
+    
+    function resetAll() {
+        currentNode = rootNode; currentPathway = null; previousNodes = [];
+        history = ['Start']; resetScore(); answers = {};
+        renderNode(currentNode);
+        scoreDisplay.style.display = 'none'; recommendationBox.style.display = 'none';
+        [hypercoagPanel, ckdPanel, tpaPanel, surgeryPanel, hitPanel, bridgePanel, dosingPanel].forEach(p => p.style.display = 'none');
+        resultDetail.textContent = 'Select a clinical pathway above to begin assessment.';
+        resultTitle.textContent = 'Clinical Assessment';
+        progressFill.style.width = '0%'; btnBack.style.display = 'none';
+    }
+    
+    btnYes.addEventListener('click', () => handleAnswer(true));
+    btnNo.addEventListener('click', () => handleAnswer(false));
+    btnBack.addEventListener('click', goBack);
+    btnReset.addEventListener('click', resetAll);
+    
+    resetAll();
+})();
+</script>
+</body>
+</html>
